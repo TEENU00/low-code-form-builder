@@ -1,0 +1,15 @@
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.filter-row label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.filter-row select {
+  width: auto;
+}

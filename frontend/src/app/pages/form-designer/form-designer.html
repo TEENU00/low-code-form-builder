@@ -1,0 +1,186 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/" class="muted small">&larr; All forms</a>
+      <h1>{{ formId() ? 'Edit form' : 'New form' }}</h1>
+    </div>
+    <div class="row-actions">
+      @if (formId()) {
+        <a [routerLink]="['/forms', formId(), 'fill']" class="btn">Fill out</a>
+        <a [routerLink]="['/forms', formId(), 'submissions']" class="btn">Submissions</a>
+      }
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (savedMessage()) {
+    <p class="success-msg">{{ savedMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else {
+    <section class="card meta-card">
+      <div class="field-group">
+        <label for="form-name">Form name</label>
+        <input id="form-name" type="text" [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="e.g. Leave Request" />
+      </div>
+      <div class="field-group">
+        <label for="form-description">Description</label>
+        <input id="form-description" type="text" [ngModel]="description()" (ngModelChange)="description.set($event)" placeholder="Optional" />
+      </div>
+    </section>
+
+    <div class="designer-grid">
+      <section class="card palette-card">
+        <h2>Field types</h2>
+        <p class="muted small">Drag onto the canvas</p>
+        <div
+          cdkDropList
+          id="palette-list"
+          [cdkDropListData]="paletteItems"
+          [cdkDropListConnectedTo]="['canvas-list']"
+          [cdkDropListSortingDisabled]="true"
+          class="palette-list"
+        >
+          @for (item of paletteItems; track item.type) {
+            <div class="palette-item" cdkDrag [cdkDragData]="item">
+              <span class="field-icon">{{ item.icon }}</span>
+              {{ item.label }}
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card canvas-card">
+        <h2>Canvas</h2>
+        <div
+          cdkDropList
+          id="canvas-list"
+          [cdkDropListData]="fields()"
+          [cdkDropListConnectedTo]="['palette-list']"
+          (cdkDropListDropped)="onCanvasDrop($event)"
+          class="canvas-list"
+        >
+          @if (fields().length === 0) {
+            <p class="muted empty-canvas">Drag a field type here to get started.</p>
+          }
+          @for (field of fields(); track field.key; let i = $index) {
+            <div
+              class="field-row"
+              [class.selected]="selectedIndex() === i"
+              cdkDrag
+              [cdkDragData]="field"
+              (click)="selectField(i)"
+            >
+              <span class="drag-handle" cdkDragHandle>⠿</span>
+              <span class="field-icon">{{ field.type }}</span>
+              <span class="field-row-label">
+                {{ field.label }}
+                @if (field.required) {
+                  <span class="muted small">*</span>
+                }
+              </span>
+              <button class="link-btn danger" (click)="removeField(i, $event)">Remove</button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card properties-card">
+        <h2>Properties</h2>
+        @if (!selectedField()) {
+          <p class="muted small">Select a field on the canvas to edit it.</p>
+        } @else {
+          <div class="field-group">
+            <label>Key</label>
+            <input type="text" [ngModel]="selectedField()!.key" (ngModelChange)="updateSelectedField({ key: $event })" />
+          </div>
+          <div class="field-group">
+            <label>Label</label>
+            <input type="text" [ngModel]="selectedField()!.label" (ngModelChange)="updateSelectedField({ label: $event })" />
+          </div>
+          <div class="field-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" [ngModel]="selectedField()!.required" (ngModelChange)="updateSelectedField({ required: $event })" />
+              Required
+            </label>
+          </div>
+
+          @switch (selectedField()!.type) {
+            @case ('text') {
+              <div class="field-group">
+                <label>Min length</label>
+                <input type="number" [ngModel]="selectedField()!.minLength" (ngModelChange)="updateSelectedField({ minLength: $event })" />
+              </div>
+              <div class="field-group">
+                <label>Max length</label>
+                <input type="number" [ngModel]="selectedField()!.maxLength" (ngModelChange)="updateSelectedField({ maxLength: $event })" />
+              </div>
+            }
+            @case ('number') {
+              <div class="field-group">
+                <label>Min</label>
+                <input type="number" [ngModel]="selectedField()!.min" (ngModelChange)="updateSelectedField({ min: $event })" />
+              </div>
+              <div class="field-group">
+                <label>Max</label>
+                <input type="number" [ngModel]="selectedField()!.max" (ngModelChange)="updateSelectedField({ max: $event })" />
+              </div>
+              <div class="field-group checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" [ngModel]="selectedField()!.integerOnly" (ngModelChange)="updateSelectedField({ integerOnly: $event })" />
+                  Whole numbers only
+                </label>
+              </div>
+            }
+            @case ('date') {
+              <div class="field-group">
+                <label>Earliest date</label>
+                <input type="date" [ngModel]="selectedField()!.minDate" (ngModelChange)="updateSelectedField({ minDate: $event })" />
+              </div>
+              <div class="field-group">
+                <label>Latest date</label>
+                <input type="date" [ngModel]="selectedField()!.maxDate" (ngModelChange)="updateSelectedField({ maxDate: $event })" />
+              </div>
+            }
+            @case ('dropdown') {
+              <div class="field-group">
+                <label>Options</label>
+                @for (option of selectedField()!.options; track $index; let oi = $index) {
+                  <div class="option-row">
+                    <input
+                      type="text"
+                      [ngModel]="option.label"
+                      (ngModelChange)="updateOption(oi, { label: $event })"
+                      placeholder="Label"
+                    />
+                    <input
+                      type="text"
+                      [ngModel]="option.value"
+                      (ngModelChange)="updateOption(oi, { value: $event })"
+                      placeholder="Value"
+                    />
+                    <button class="link-btn danger" (click)="removeOption(oi)">✕</button>
+                  </div>
+                }
+                <button class="btn btn-secondary small-btn" (click)="addOption()">+ Add option</button>
+              </div>
+              <div class="field-group checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" [ngModel]="selectedField()!.multiple" (ngModelChange)="updateSelectedField({ multiple: $event })" />
+                  Allow multiple selections
+                </label>
+              </div>
+            }
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

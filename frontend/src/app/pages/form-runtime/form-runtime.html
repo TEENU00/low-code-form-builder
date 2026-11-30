@@ -1,0 +1,88 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/" class="muted small">&larr; All forms</a>
+      <h1>{{ formSchema()?.name ?? 'Form' }}</h1>
+      @if (formSchema()?.description) {
+        <p class="muted">{{ formSchema()!.description }}</p>
+      }
+    </div>
+    @if (formId()) {
+      <a [routerLink]="['/forms', formId(), 'submissions']" class="btn">View submissions</a>
+    }
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+  @if (savedMessage()) {
+    <p class="success-msg">{{ savedMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else if (formSchema()) {
+    <section class="card">
+      <div class="status-row">
+        Status: <span class="badge" [class]="'badge-' + status().toLowerCase()">{{ status() }}</span>
+      </div>
+
+      @if (status() === 'Approved') {
+        <p class="muted">This submission has been approved and can no longer be edited.</p>
+      } @else {
+        @for (field of formSchema()!.fields; track field.key) {
+          <div class="field-group">
+            <label>
+              {{ field.label }}
+              @if (field.required) {
+                <span class="muted">*</span>
+              }
+            </label>
+
+            @switch (field.type) {
+              @case ('text') {
+                <input
+                  type="text"
+                  [ngModel]="values()[field.key]"
+                  (ngModelChange)="setValue(field.key, $event)"
+                  [maxlength]="field.maxLength ?? null"
+                />
+              }
+              @case ('number') {
+                <input
+                  type="number"
+                  [ngModel]="values()[field.key]"
+                  (ngModelChange)="setValue(field.key, $event)"
+                  [min]="field.min ?? null"
+                  [max]="field.max ?? null"
+                />
+              }
+              @case ('date') {
+                <input
+                  type="date"
+                  [ngModel]="values()[field.key]"
+                  (ngModelChange)="setValue(field.key, $event)"
+                  [min]="field.minDate ?? null"
+                  [max]="field.maxDate ?? null"
+                />
+              }
+              @case ('dropdown') {
+                <select [ngModel]="values()[field.key]" (ngModelChange)="setValue(field.key, $event)">
+                  <option [ngValue]="undefined">Select…</option>
+                  @for (option of field.options; track option.value) {
+                    <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              }
+            }
+          </div>
+        }
+
+        <div class="row-actions">
+          <button class="btn" (click)="saveDraft()" [disabled]="saving()">Save draft</button>
+          <button class="btn btn-primary" (click)="submitForApproval()" [disabled]="saving()">Submit for approval</button>
+        </div>
+      }
+    </section>
+  }
+</div>

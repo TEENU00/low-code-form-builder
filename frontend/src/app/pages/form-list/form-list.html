@@ -1,0 +1,86 @@
+<div class="page">
+  <header class="page-header">
+    <h1>Low-Code Form &amp; Workflow Builder</h1>
+    <a routerLink="/designer/new" class="btn btn-primary">+ New blank form</a>
+  </header>
+
+  <section class="card generate-card">
+    <h2>Generate a form with AI</h2>
+    <p class="muted">Describe the form in plain English and the backend will draft a schema for you.</p>
+    <textarea
+      [(ngModel)]="description"
+      name="description"
+      rows="2"
+      placeholder="e.g. A customer support ticket form with name, email, priority, and a description field"
+    ></textarea>
+    <div class="generate-actions">
+      <button class="btn btn-primary" (click)="generateSchema()" [disabled]="generating() || !description().trim()">
+        {{ generating() ? 'Generating…' : 'Generate schema' }}
+      </button>
+      @if (generated()) {
+        <span class="badge" [class.badge-fallback]="generated()!.generatedBy === 'fallback-heuristic'">
+          {{ generated()!.generatedBy }}
+        </span>
+      }
+    </div>
+
+    @if (generateError()) {
+      <p class="error">{{ generateError() }}</p>
+    }
+
+    @if (generated()) {
+      <div class="generated-preview">
+        <strong>{{ generated()!.schema.name }}</strong>
+        <ul>
+          @for (field of generated()!.schema.fields; track field.key) {
+            <li>{{ field.label }} <span class="muted">({{ field.type }}{{ field.required ? ', required' : '' }})</span></li>
+          }
+        </ul>
+        <button class="btn btn-secondary" (click)="openGeneratedInDesigner()">Open in designer →</button>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2>Saved forms</h2>
+
+    @if (loading()) {
+      <p class="muted">Loading…</p>
+    } @else if (error()) {
+      <p class="error">{{ error() }}</p>
+    } @else if (forms().length === 0) {
+      <p class="muted">No forms yet. Create a blank one or generate one with AI above.</p>
+    } @else {
+      <table class="form-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Status</th>
+            <th>Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (form of forms(); track form._id) {
+            <tr>
+              <td>
+                <strong>{{ form.name }}</strong>
+                @if (form.description) {
+                  <div class="muted small">{{ form.description }}</div>
+                }
+              </td>
+              <td><span class="badge">{{ form.status }}</span></td>
+              <td class="muted">{{ form.updatedAt | date: 'short' }}</td>
+              <td class="row-actions">
+                <a [routerLink]="['/designer', form._id]">Edit</a>
+                <a [routerLink]="['/forms', form._id, 'fill']">Fill out</a>
+                <a [routerLink]="['/forms', form._id, 'submissions']">Submissions</a>
+                <button class="link-btn danger" (click)="deleteForm(form)">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

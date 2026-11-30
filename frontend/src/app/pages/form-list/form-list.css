@@ -1,0 +1,20 @@
+.generate-card textarea {
+  margin-bottom: 10px;
+}
+
+.generate-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.generated-preview {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.generated-preview ul {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}

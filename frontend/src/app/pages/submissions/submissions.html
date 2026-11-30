@@ -1,0 +1,66 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/" class="muted small">&larr; All forms</a>
+      <h1>{{ formSchema()?.name ?? 'Submissions' }}</h1>
+    </div>
+    @if (formId()) {
+      <a [routerLink]="['/forms', formId(), 'fill']" class="btn btn-primary">+ New submission</a>
+    }
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <section class="card">
+    <div class="filter-row">
+      <label for="status-filter">Filter by status</label>
+      <select id="status-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); refresh()">
+        <option value="">All</option>
+        <option value="Draft">Draft</option>
+        <option value="Submitted">Submitted</option>
+        <option value="Approved">Approved</option>
+      </select>
+    </div>
+
+    @if (loading()) {
+      <p class="muted">Loading…</p>
+    } @else if (submissions().length === 0) {
+      <p class="muted">No submissions yet.</p>
+    } @else {
+      <table class="form-table">
+        <thead>
+          <tr>
+            <th>Summary</th>
+            <th>Status</th>
+            <th>Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (submission of submissions(); track submission._id) {
+            <tr>
+              <td>{{ summarize(submission) }}</td>
+              <td><span class="badge" [class]="'badge-' + submission.status.toLowerCase()">{{ submission.status }}</span></td>
+              <td class="muted">{{ submission.updatedAt | date: 'short' }}</td>
+              <td class="row-actions">
+                @if (submission.status !== 'Approved') {
+                  <a [routerLink]="['/forms', formId(), 'submissions', submission._id, 'edit']">Edit</a>
+                }
+                @if (submission.status === 'Draft') {
+                  <button class="link-btn" (click)="setStatus(submission, 'Submitted')">Submit</button>
+                }
+                @if (submission.status === 'Submitted') {
+                  <button class="link-btn" (click)="setStatus(submission, 'Approved')">Approve</button>
+                  <button class="link-btn" (click)="setStatus(submission, 'Draft')">Send back</button>
+                }
+                <button class="link-btn danger" (click)="deleteSubmission(submission)">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
